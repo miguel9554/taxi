@@ -23,6 +23,8 @@ from pathlib import Path
 import cocotb_test.simulator
 import pytest
 
+from mate_dpi.derive_params import derive_interface_param_bindings, mate_params_string
+
 TAXI_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -43,9 +45,9 @@ class MateDpiConfig:
     dut_source: str
     # Sources mate compiles: the DUT plus the interface definitions it uses.
     rtl_sources: list[str]
-    # mate --params entries: qualified interface parameter (e.g.
-    # "s_apb.DATA_W") -> cocotb-test parameter name (e.g. "S_DATA_W").
-    param_map: dict[str, str]
+    # Testbench file whose interface instantiations define the qualified
+    # interface parameter bindings (see mate_dpi.derive_params).
+    tb_source: str
     # Parameter combos mate is known to compile today; others pytest.skip.
     supported_parameters: dict[str, object] = field(default_factory=dict)
     env_var: str = "MATE_DPI"
@@ -87,12 +89,9 @@ class MateVerilator(cocotb_test.simulator.Verilator):
                 f"Mate toolchain not staged at '{dist}'; run "
                 "scripts/stage-taxi-mate-dist.sh in the compiler repo")
 
-        missing = [name for name in self.mate.param_map.values()
-                   if name not in self.parameters]
-        if missing:
-            raise KeyError(f"Mate DPI param_map references unknown parameters: {missing}")
-        params = ",".join(f"{iface_param}={self.parameters[tb_param]}"
-                          for iface_param, tb_param in self.mate.param_map.items())
+        with open(self.mate.tb_source) as f:
+            bindings = derive_interface_param_bindings(f.read())
+        params = mate_params_string(bindings, self.parameters)
 
         return [
             str(mate_bin),

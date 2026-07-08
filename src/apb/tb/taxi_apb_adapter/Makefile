@@ -72,24 +72,12 @@ $(error MATE_DPI=1 requires SIM=verilator)
 endif
 
 MATE_DIST ?= $(abspath ../../../../.mate-dist)
+MATE_DPI_PY_DIR = ../../../mate_dpi
 MATE_GEN_DIR = mate-dpi
 MATE_GEN_PKG = $(MATE_GEN_DIR)/$(DUT)_pkg.sv
 MATE_GEN_SV  = $(MATE_GEN_DIR)/$(DUT).sv
 MATE_GEN_LIB = $(MATE_GEN_DIR)/$(DUT)_dpi.a
 MATE_RTL_SOURCES = $(RTL_DIR)/$(DUT).sv $(RTL_DIR)/taxi_apb_if.sv
-
-# taxi_apb_adapter is parameterized purely through its taxi_apb_if ports;
-# map the TB parameter set onto the qualified interface parameters.
-MATE_PARAMS := s_apb.DATA_W=$(PARAM_S_DATA_W),s_apb.ADDR_W=$(PARAM_ADDR_W),s_apb.STRB_W=$(PARAM_S_STRB_W)
-MATE_PARAMS := $(MATE_PARAMS),s_apb.PAUSER_EN=$(PARAM_PAUSER_EN),s_apb.PAUSER_W=$(PARAM_PAUSER_W)
-MATE_PARAMS := $(MATE_PARAMS),s_apb.PWUSER_EN=$(PARAM_PWUSER_EN),s_apb.PWUSER_W=$(PARAM_PWUSER_W)
-MATE_PARAMS := $(MATE_PARAMS),s_apb.PRUSER_EN=$(PARAM_PRUSER_EN),s_apb.PRUSER_W=$(PARAM_PRUSER_W)
-MATE_PARAMS := $(MATE_PARAMS),s_apb.PBUSER_EN=$(PARAM_PBUSER_EN),s_apb.PBUSER_W=$(PARAM_PBUSER_W)
-MATE_PARAMS := $(MATE_PARAMS),m_apb.DATA_W=$(PARAM_M_DATA_W),m_apb.ADDR_W=$(PARAM_ADDR_W),m_apb.STRB_W=$(PARAM_M_STRB_W)
-MATE_PARAMS := $(MATE_PARAMS),m_apb.PAUSER_EN=$(PARAM_PAUSER_EN),m_apb.PAUSER_W=$(PARAM_PAUSER_W)
-MATE_PARAMS := $(MATE_PARAMS),m_apb.PWUSER_EN=$(PARAM_PWUSER_EN),m_apb.PWUSER_W=$(PARAM_PWUSER_W)
-MATE_PARAMS := $(MATE_PARAMS),m_apb.PRUSER_EN=$(PARAM_PRUSER_EN),m_apb.PRUSER_W=$(PARAM_PRUSER_W)
-MATE_PARAMS := $(MATE_PARAMS),m_apb.PBUSER_EN=$(PARAM_PBUSER_EN),m_apb.PBUSER_W=$(PARAM_PBUSER_W)
 
 VERILOG_SOURCES := $(filter-out $(RTL_DIR)/$(DUT).sv,$(VERILOG_SOURCES)) $(MATE_GEN_PKG) $(MATE_GEN_SV)
 COMPILE_ARGS += --timing -Wno-TIMESCALEMOD -LDFLAGS $(abspath $(MATE_GEN_LIB))
@@ -98,6 +86,9 @@ endif
 include $(shell cocotb-config --makefiles)/Makefile.sim
 
 ifeq ($(MATE_DPI), 1)
+# The qualified interface parameters are derived from the TB's interface
+# instantiations (convention: instance names match the DUT ports, values are
+# plain TB parameter names) and resolved from the exported PARAM_* vars.
 .PHONY: mate_dpi_gen
 mate_dpi_gen:
 	mkdir -p $(MATE_GEN_DIR)
@@ -105,7 +96,7 @@ mate_dpi_gen:
 		--dpi-lib \
 		--top $(DUT) \
 		--infer-top-domains \
-		--params "$(MATE_PARAMS)" \
+		--params "$$(python3 $(MATE_DPI_PY_DIR)/derive_params.py $(COCOTB_TOPLEVEL).sv)" \
 		--output-dir $(MATE_GEN_DIR) \
 		--module-name $(DUT) \
 		--function-prefix mate_$(DUT) \
