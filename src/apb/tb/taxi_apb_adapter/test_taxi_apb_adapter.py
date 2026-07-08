@@ -14,7 +14,6 @@ import logging
 import os
 import random
 
-import cocotb_test.simulator
 import pytest
 
 import cocotb
@@ -23,6 +22,7 @@ from cocotb.triggers import RisingEdge, Timer
 from cocotb.regression import TestFactory
 
 from cocotbext.axi import ApbBus, ApbMaster, ApbRam
+from mate_dpi.cocotb_backend import MateDpiConfig, run as mate_dpi_run
 
 
 class TB(object):
@@ -217,12 +217,50 @@ def test_taxi_apb_adapter(request, s_data_w, m_data_w):
     parameters["PBUSER_EN"] = 0
     parameters["PBUSER_W"] = 1
 
+    mate_config = MateDpiConfig(
+        dut=dut,
+        dut_source=os.path.join(rtl_dir, f"{dut}.sv"),
+        rtl_sources=[
+            os.path.join(rtl_dir, f"{dut}.sv"),
+            os.path.join(rtl_dir, "taxi_apb_if.sv"),
+        ],
+        param_map={
+            "s_apb.DATA_W": "S_DATA_W",
+            "s_apb.ADDR_W": "ADDR_W",
+            "s_apb.STRB_W": "S_STRB_W",
+            "s_apb.PAUSER_EN": "PAUSER_EN",
+            "s_apb.PAUSER_W": "PAUSER_W",
+            "s_apb.PWUSER_EN": "PWUSER_EN",
+            "s_apb.PWUSER_W": "PWUSER_W",
+            "s_apb.PRUSER_EN": "PRUSER_EN",
+            "s_apb.PRUSER_W": "PRUSER_W",
+            "s_apb.PBUSER_EN": "PBUSER_EN",
+            "s_apb.PBUSER_W": "PBUSER_W",
+            "m_apb.DATA_W": "M_DATA_W",
+            "m_apb.ADDR_W": "ADDR_W",
+            "m_apb.STRB_W": "M_STRB_W",
+            "m_apb.PAUSER_EN": "PAUSER_EN",
+            "m_apb.PAUSER_W": "PAUSER_W",
+            "m_apb.PWUSER_EN": "PWUSER_EN",
+            "m_apb.PWUSER_W": "PWUSER_W",
+            "m_apb.PRUSER_EN": "PRUSER_EN",
+            "m_apb.PRUSER_W": "PRUSER_W",
+            "m_apb.PBUSER_EN": "PBUSER_EN",
+            "m_apb.PBUSER_W": "PBUSER_W",
+        },
+        supported_parameters={
+            "S_DATA_W": 8,
+            "M_DATA_W": 16,
+        },
+        skip_message="MATE_DPI=1 is currently wired only for taxi_apb_adapter[8-16]",
+    )
+
     extra_env = {f'PARAM_{k}': str(v) for k, v in parameters.items()}
 
     sim_build = os.path.join(tests_dir, "sim_build",
         request.node.name.replace('[', '-').replace(']', ''))
 
-    cocotb_test.simulator.run(
+    mate_dpi_run(
         simulator="verilator",
         python_search=[tests_dir],
         verilog_sources=verilog_sources,
@@ -231,4 +269,5 @@ def test_taxi_apb_adapter(request, s_data_w, m_data_w):
         parameters=parameters,
         sim_build=sim_build,
         extra_env=extra_env,
+        mate_config=mate_config,
     )

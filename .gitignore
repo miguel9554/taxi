@@ -5,5 +5,9 @@
 *.pyc
 *.vvp
 
+.mate-dist/
+mate-dpi/
+debug_output/
+
 sim_build
 results.xml
