@@ -16,12 +16,11 @@ the MATE_DIST env var); stage it from the compiler repo with
 ``scripts/stage-taxi-mate-dist.sh``.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import os
 from pathlib import Path
 
 import cocotb_test.simulator
-import pytest
 
 from mate_dpi.derive_params import derive_interface_param_bindings, mate_params_string
 
@@ -46,10 +45,7 @@ class MateDpiConfig:
     # mate_dpi.derive_params), the entry named "<dut>.sv" is swapped for the
     # generated drop-in, and mate compiles everything but the testbench.
     dut: str
-    # Parameter combos mate is known to compile today; others pytest.skip.
-    supported_parameters: dict[str, object] = field(default_factory=dict)
     env_var: str = "MATE_DPI"
-    skip_message: str = "Mate DPI backend does not support this parameter set yet"
 
 
 def _single_source_named(sources, stem, role):
@@ -128,12 +124,5 @@ def run(*, mate_config=None, **kwargs):
     simulator = kwargs.pop("simulator", "verilator")
     if simulator != "verilator":
         raise ValueError("Mate DPI cocotb backend supports simulator='verilator' only")
-
-    parameters = kwargs.get("parameters") or {}
-    for name, expected in mate_config.supported_parameters.items():
-        actual = parameters.get(name)
-        if actual != expected:
-            pytest.skip(f"{mate_config.skip_message}: {name}={actual!r}, "
-                        f"expected {expected!r}")
 
     return MateVerilator(mate_config=mate_config, **kwargs).run()

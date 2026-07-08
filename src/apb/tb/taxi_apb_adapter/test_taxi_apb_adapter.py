@@ -217,14 +217,7 @@ def test_taxi_apb_adapter(request, s_data_w, m_data_w):
     parameters["PBUSER_EN"] = 0
     parameters["PBUSER_W"] = 1
 
-    mate_config = MateDpiConfig(
-        dut=dut,
-        supported_parameters={
-            "S_DATA_W": 8,
-            "M_DATA_W": 16,
-        },
-        skip_message="MATE_DPI=1 is currently wired only for taxi_apb_adapter[8-16]",
-    )
+    mate_config = MateDpiConfig(dut=dut)
 
     extra_env = {f'PARAM_{k}': str(v) for k, v in parameters.items()}
 
