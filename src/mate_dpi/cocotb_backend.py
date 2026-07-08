@@ -39,19 +39,26 @@ def mate_dist_dir():
 
 @dataclass(frozen=True)
 class MateDpiConfig:
-    # Module name the generated drop-in replaces (and mate's --top).
+    # Module name the generated drop-in replaces (and mate's --top). The
+    # testbench and RTL sources are derived from the run() kwargs: the
+    # verilog_sources entry named "<toplevel>.sv" is the testbench (whose
+    # interface instantiations define the qualified interface parameters, see
+    # mate_dpi.derive_params), the entry named "<dut>.sv" is swapped for the
+    # generated drop-in, and mate compiles everything but the testbench.
     dut: str
-    # RTL file defining the DUT; removed from the Verilator build.
-    dut_source: str
-    # Sources mate compiles: the DUT plus the interface definitions it uses.
-    rtl_sources: list[str]
-    # Testbench file whose interface instantiations define the qualified
-    # interface parameter bindings (see mate_dpi.derive_params).
-    tb_source: str
     # Parameter combos mate is known to compile today; others pytest.skip.
     supported_parameters: dict[str, object] = field(default_factory=dict)
     env_var: str = "MATE_DPI"
     skip_message: str = "Mate DPI backend does not support this parameter set yet"
+
+
+def _single_source_named(sources, stem, role):
+    matches = [s for s in sources if os.path.basename(s) == f"{stem}.sv"]
+    if len(matches) != 1:
+        raise ValueError(
+            f"Mate DPI: expected exactly one verilog source named '{stem}.sv' "
+            f"({role}), found {matches or 'none'}")
+    return matches[0]
 
 
 class MateVerilator(cocotb_test.simulator.Verilator):
@@ -67,12 +74,13 @@ class MateVerilator(cocotb_test.simulator.Verilator):
         self.mate_top_sv = os.path.join(self.mate_gen_dir, f"{dut}.sv")
         self.mate_lib = os.path.join(self.mate_gen_dir, f"{dut}_dpi.a")
 
-        dut_source = os.path.abspath(mate_config.dut_source)
         sources = list(kwargs.get("verilog_sources") or [])
-        filtered = [s for s in sources if os.path.abspath(s) != dut_source]
-        if len(filtered) == len(sources):
-            raise ValueError(
-                f"Mate DPI: dut_source '{dut_source}' not found in verilog_sources")
+        self.mate_tb_source = _single_source_named(
+            sources, kwargs["toplevel"], "the testbench")
+        dut_source = _single_source_named(sources, dut, "the DUT")
+        self.mate_rtl_sources = [s for s in sources if s != self.mate_tb_source]
+
+        filtered = [s for s in sources if s != dut_source]
         kwargs["verilog_sources"] = [self.mate_pkg_sv, self.mate_top_sv] + filtered
 
         compile_args = list(kwargs.get("compile_args") or [])
@@ -89,7 +97,7 @@ class MateVerilator(cocotb_test.simulator.Verilator):
                 f"Mate toolchain not staged at '{dist}'; run "
                 "scripts/stage-taxi-mate-dist.sh in the compiler repo")
 
-        with open(self.mate.tb_source) as f:
+        with open(self.mate_tb_source) as f:
             bindings = derive_interface_param_bindings(f.read())
         params = mate_params_string(bindings, self.parameters)
 
@@ -106,7 +114,7 @@ class MateVerilator(cocotb_test.simulator.Verilator):
             "--dpi-include-dirs",
             f"{dist / 'include' / 'mate-src'},{dist / 'include' / 'ieee1800'}",
             "--dpi-link-libs", str(dist / "lib" / "libmate-abi-native.a"),
-        ] + [os.path.abspath(s) for s in self.mate.rtl_sources]
+        ] + [os.path.abspath(s) for s in self.mate_rtl_sources]
 
     def build_command(self):
         os.makedirs(self.mate_gen_dir, exist_ok=True)

@@ -219,12 +219,6 @@ def test_taxi_apb_adapter(request, s_data_w, m_data_w):
 
     mate_config = MateDpiConfig(
         dut=dut,
-        dut_source=os.path.join(rtl_dir, f"{dut}.sv"),
-        rtl_sources=[
-            os.path.join(rtl_dir, f"{dut}.sv"),
-            os.path.join(rtl_dir, "taxi_apb_if.sv"),
-        ],
-        tb_source=os.path.join(tests_dir, f"{toplevel}.sv"),
         supported_parameters={
             "S_DATA_W": 8,
             "M_DATA_W": 16,
