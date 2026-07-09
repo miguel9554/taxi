@@ -1,0 +1,24 @@
+module_name: taxi_apb_interconnect_1s
+
+resets:
+  rst:
+    polarity: positive
+
+clock_domains:
+  clk:
+    polarity: posedge
+    inputs_outputs:
+      - s_apb.paddr
+      - s_apb.pprot
+      - s_apb.psel
+      - s_apb.penable
+      - s_apb.pwrite
+      - s_apb.pwdata
+      - s_apb.pstrb
+      - s_apb.pauser
+      - s_apb.pwuser
+      - m_apb.pready
+      - m_apb.prdata
+      - m_apb.pslverr
+      - m_apb.pruser
+      - m_apb.pbuser

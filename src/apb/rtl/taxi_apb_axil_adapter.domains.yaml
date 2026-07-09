@@ -1,0 +1,29 @@
+module_name: taxi_apb_axil_adapter
+
+resets:
+  rst:
+    polarity: positive
+
+clock_domains:
+  clk:
+    polarity: posedge
+    inputs_outputs:
+      - s_apb.paddr
+      - s_apb.pprot
+      - s_apb.psel
+      - s_apb.penable
+      - s_apb.pwrite
+      - s_apb.pwdata
+      - s_apb.pstrb
+      - s_apb.pauser
+      - s_apb.pwuser
+      - m_axil_wr.awready
+      - m_axil_wr.wready
+      - m_axil_wr.bresp
+      - m_axil_wr.buser
+      - m_axil_wr.bvalid
+      - m_axil_rd.arready
+      - m_axil_rd.rdata
+      - m_axil_rd.rresp
+      - m_axil_rd.ruser
+      - m_axil_rd.rvalid

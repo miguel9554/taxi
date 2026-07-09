@@ -1,0 +1,33 @@
+module_name: taxi_apb_dp_ram
+
+resets:
+  a_rst:
+    polarity: positive
+  b_rst:
+    polarity: positive
+
+clock_domains:
+  a_clk:
+    polarity: posedge
+    inputs_outputs:
+      - s_apb_a.paddr
+      - s_apb_a.pprot
+      - s_apb_a.psel
+      - s_apb_a.penable
+      - s_apb_a.pwrite
+      - s_apb_a.pwdata
+      - s_apb_a.pstrb
+      - s_apb_a.pauser
+      - s_apb_a.pwuser
+  b_clk:
+    polarity: posedge
+    inputs_outputs:
+      - s_apb_b.paddr
+      - s_apb_b.pprot
+      - s_apb_b.psel
+      - s_apb_b.penable
+      - s_apb_b.pwrite
+      - s_apb_b.pwdata
+      - s_apb_b.pstrb
+      - s_apb_b.pauser
+      - s_apb_b.pwuser
