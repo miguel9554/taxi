@@ -15,6 +15,7 @@ import os
 import random
 
 import cocotb_test.simulator
+from mate_dpi.cocotb_backend import MateDpiConfig, run as mate_dpi_run
 import pytest
 
 import cocotb
@@ -227,7 +228,7 @@ def test_taxi_apb_axil_adapter(request, apb_data_w, axil_data_w):
     sim_build = os.path.join(tests_dir, "sim_build",
         request.node.name.replace('[', '-').replace(']', ''))
 
-    cocotb_test.simulator.run(
+    mate_dpi_run(
         simulator="verilator",
         python_search=[tests_dir],
         verilog_sources=verilog_sources,
@@ -236,4 +237,5 @@ def test_taxi_apb_axil_adapter(request, apb_data_w, axil_data_w):
         parameters=parameters,
         sim_build=sim_build,
         extra_env=extra_env,
+        mate_config=MateDpiConfig(dut=dut),
     )

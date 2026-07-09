@@ -61,4 +61,6 @@ else ifeq ($(SIM), verilator)
 	endif
 endif
 
-include $(shell cocotb-config --makefiles)/Makefile.sim
+# Mate DPI hook (MATE_DPI=1 with SIM=verilator); without it this include is
+# exactly the standard cocotb Makefile.sim.
+include ../../../mate_dpi/mate_dpi.mk

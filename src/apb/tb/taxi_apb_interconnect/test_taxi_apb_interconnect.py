@@ -16,6 +16,7 @@ import random
 
 import cocotb
 import cocotb_test.simulator
+from mate_dpi.cocotb_backend import MateDpiConfig, run as mate_dpi_run
 import pytest
 from cocotb.clock import Clock
 from cocotb.regression import TestFactory
@@ -256,7 +257,7 @@ def test_taxi_apb_interconnect(request, s_cnt, m_cnt, data_w):
         tests_dir, "sim_build", request.node.name.replace("[", "-").replace("]", "")
     )
 
-    cocotb_test.simulator.run(
+    mate_dpi_run(
         simulator="verilator",
         python_search=[tests_dir],
         verilog_sources=verilog_sources,
@@ -265,4 +266,5 @@ def test_taxi_apb_interconnect(request, s_cnt, m_cnt, data_w):
         parameters=parameters,
         sim_build=sim_build,
         extra_env=extra_env,
+        mate_config=MateDpiConfig(dut=dut),
     )
