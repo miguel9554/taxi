@@ -75,6 +75,8 @@ class MateVerilator(cocotb_test.simulator.Verilator):
             sources, kwargs["toplevel"], "the testbench")
         dut_source = _single_source_named(sources, dut, "the DUT")
         self.mate_rtl_sources = [s for s in sources if s != self.mate_tb_source]
+        domains_source = os.path.splitext(dut_source)[0] + ".domains.yaml"
+        self.mate_domains = domains_source if os.path.isfile(domains_source) else None
 
         filtered = [s for s in sources if s != dut_source]
         kwargs["verilog_sources"] = [self.mate_pkg_sv, self.mate_top_sv] + filtered
@@ -97,11 +99,10 @@ class MateVerilator(cocotb_test.simulator.Verilator):
             bindings = derive_interface_param_bindings(f.read())
         params = mate_params_string(bindings, self.parameters)
 
-        return [
+        cmd = [
             str(mate_bin),
             "--dpi-lib",
             "--top", self.mate.dut,
-            "--infer-top-domains",
             "--params", params,
             "--output-dir", self.mate_gen_dir,
             "--module-name", self.mate.dut,
@@ -110,7 +111,12 @@ class MateVerilator(cocotb_test.simulator.Verilator):
             "--dpi-include-dirs",
             f"{dist / 'include' / 'mate-src'},{dist / 'include' / 'ieee1800'}",
             "--dpi-link-libs", str(dist / "lib" / "libmate-abi-native.a"),
-        ] + [os.path.abspath(s) for s in self.mate_rtl_sources]
+        ]
+        if self.mate_domains:
+            cmd += ["--domains", os.path.abspath(self.mate_domains)]
+        else:
+            cmd += ["--infer-top-domains"]
+        return cmd + [os.path.abspath(s) for s in self.mate_rtl_sources]
 
     def build_command(self):
         os.makedirs(self.mate_gen_dir, exist_ok=True)

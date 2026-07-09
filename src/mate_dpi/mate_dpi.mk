@@ -38,6 +38,8 @@ MATE_GEN_LIB = $(MATE_GEN_DIR)/$(DUT)_dpi.a
 
 # Snapshot before VERILOG_SOURCES is rewritten below.
 MATE_RTL_SOURCES := $(filter-out $(COCOTB_TOPLEVEL).sv %/$(COCOTB_TOPLEVEL).sv,$(VERILOG_SOURCES))
+MATE_DUT_RTL := $(filter $(DUT).sv %/$(DUT).sv,$(MATE_RTL_SOURCES))
+MATE_DOMAINS := $(firstword $(foreach f,$(MATE_DUT_RTL),$(wildcard $(patsubst %.sv,%.domains.yaml,$(f)))))
 
 VERILOG_SOURCES := $(filter-out $(DUT).sv %/$(DUT).sv,$(VERILOG_SOURCES)) $(MATE_GEN_PKG) $(MATE_GEN_SV)
 COMPILE_ARGS += --timing -Wno-TIMESCALEMOD -LDFLAGS $(abspath $(MATE_GEN_LIB))
@@ -52,7 +54,7 @@ mate_dpi_gen:
 	$(MATE_DIST)/bin/mate \
 		--dpi-lib \
 		--top $(DUT) \
-		--infer-top-domains \
+		$(if $(MATE_DOMAINS),--domains $(MATE_DOMAINS),--infer-top-domains) \
 		--params "$$(python3 $(MATE_DPI_MK_DIR)derive_params.py $(COCOTB_TOPLEVEL).sv)" \
 		--output-dir $(MATE_GEN_DIR) \
 		--module-name $(DUT) \
